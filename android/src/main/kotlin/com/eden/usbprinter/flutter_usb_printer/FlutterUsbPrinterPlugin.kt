@@ -46,7 +46,45 @@ class FlutterUsbPrinterPlugin :
                 val devices = listUsbDevices()
                 result.success(devices)
             }
+            "printBytes" -> {
+                val bytes = call.argument<ByteArray>("bytes")
+                if (bytes != null) {
+                    printBytes(bytes)
+                    result.success(true)
+                } else {
+                    result.error("NO_DATA", "No bytes received", null)
+                }
+            }
             else -> result.notImplemented()
+        }
+    }
+
+    private fun printBytes(bytes: ByteArray): Boolean {
+        return try {
+            val usbManager = context.getSystemService(Context.USB_SERVICE) as UsbManager
+            val usbConnection = UsbPrintersConnections.selectFirstConnected(context)
+
+            if (usbConnection == null) {
+                throw Exception("No se encontró ninguna impresora USB conectada")
+            }
+
+            val usbDevice: UsbDevice? = usbConnection.device
+            if (!usbManager.hasPermission(usbDevice)) {
+                val permissionIntent = PendingIntent.getBroadcast(
+                    context, 0,
+                    Intent("com.android.example.USB_PERMISSION"),
+                    PendingIntent.FLAG_IMMUTABLE
+                )
+                usbManager.requestPermission(usbDevice, permissionIntent)
+                throw Exception("Esperando permiso USB. Vuelve a intentar.")
+            }
+
+            val printer = EscPosPrinter(usbConnection, 203, 48f, 32)
+            printer.printFormattedTextAndCut(String(bytes))
+            true
+        } catch (e: Exception) {
+            e.printStackTrace()
+            false
         }
     }
 

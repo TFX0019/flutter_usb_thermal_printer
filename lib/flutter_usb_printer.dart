@@ -16,4 +16,9 @@ class FlutterUsbPrinter {
     return devices.cast<Map<String, dynamic>>();
   }
 
+  static Future<bool> printBytes(Uint8List data) async {
+    final bool result = await _channel.invokeMethod('printBytes', {'bytes': data});
+    return result;
+  }
+
 }

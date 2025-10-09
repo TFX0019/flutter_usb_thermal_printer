@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_esc_pos_utils/flutter_esc_pos_utils.dart';
 import 'package:flutter_usb_printer/flutter_usb_printer.dart';
 
 void main() {
@@ -7,6 +10,34 @@ void main() {
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
+
+  Future<void> printInvoice() async {
+  // 1️⃣ Cargar el perfil de la impresora (58mm o 80mm)
+  final profile = await CapabilityProfile.load();
+  final generator = Generator(PaperSize.mm58, profile);
+
+  // 2️⃣ Generar el contenido ESC/POS
+  List<int> bytes = [];
+
+  bytes += generator.text(
+    'Factura Nº 001',
+    styles: PosStyles(align: PosAlign.center, bold: true, height: PosTextSize.size2),
+  );
+  bytes += generator.hr();
+  bytes += generator.text('Cliente: Juan Pérez');
+  bytes += generator.text('Producto: Camisa deportiva');
+  bytes += generator.text('Precio: \$25.00');
+  bytes += generator.hr();
+  bytes += generator.text('Gracias por su compra!',
+      styles: PosStyles(align: PosAlign.center));
+  bytes += generator.cut();
+
+  // 3️⃣ Convertir a Uint8List
+  Uint8List data = Uint8List.fromList(bytes);
+
+  // 4️⃣ Enviar a imprimir con tu plugin
+  await FlutterUsbPrinter.printBytes(data);
+}
 
   @override
   Widget build(BuildContext context) {
@@ -39,6 +70,11 @@ class MyApp extends StatelessWidget {
                   debugPrint(success ? "✅ Impreso correctamente" : "❌ Error al imprimir");
                 },
                 child: const Text("Imprimir recibo"),
+              ),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: printInvoice,
+                child: const Text("Imprimir factura"),
               ),
             ],
           ),
